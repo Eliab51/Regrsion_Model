@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>IA - Predicción de Calificaciones</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 40px; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); max-width: 800px; width: 100%; }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 30px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .field { display: flex; flex-direction: column; }
+        label { font-size: 13px; font-weight: 600; color: #7f8c8d; margin-bottom: 5px; }
+        select, input { padding: 10px; border: 1px solid #dcdde1; border-radius: 8px; outline: none; }
+        button { grid-column: span 2; padding: 15px; background: #3498db; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+        button:hover { background: #2980b9; }
+        
+        #result-box { margin-top: 30px; display: none; text-align: center; border-top: 2px solid #f1f1f1; padding-top: 20px; }
+        .score { font-size: 48px; font-weight: 800; color: #2ecc71; margin: 0; }
+        .mae-info { color: #95a5a6; font-size: 14px; margin-top: 10px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Predicción de Nota Final</h2>
+    <form id="formIA" class="grid">
+        <div class="field"><label>Edad</label><input type="number" id="age" value="20"></div>
+        <div class="field"><label>Horas Estudio/Día</label><input type="number" id="study_hours" step="0.1" value="5.5"></div>
+        <div class="field"><label>% Asistencia</label><input type="number" id="class_attendance" value="90"></div>
+        <div class="field"><label>Horas Sueño</label><input type="number" id="sleep_hours" value="7"></div>
+
+        <div class="field"><label>Género</label><select id="gender"><option value="male">Masculino</option><option value="female">Femenino</option><option value="other">Otro</option></select></div>
+        <div class="field"><label>Curso</label><select id="course"><option value="b.tech">B.Tech</option><option value="bca">BCA</option><option value="b.sc">B.Sc</option><option value="diploma">Diploma</option></select></div>
+        <div class="field"><label>Internet</label><select id="internet_access"><option value="yes">Sí</option><option value="no">No</option></select></div>
+        <div class="field"><label>Calidad de Sueño</label><select id="sleep_quality"><option value="good">Buena</option><option value="average">Normal</option><option value="poor">Mala</option></select></div>
+        <div class="field"><label>Método Estudio</label><select id="study_method"><option value="self-study">Individual</option><option value="group study">Grupal</option><option value="coaching">Asesoría</option></select></div>
+        <div class="field"><label>Instalaciones</label><select id="facility_rating"><option value="high">Excelentes</option><option value="medium">Promedio</option><option value="low">Malas</option></select></div>
+        <div class="field"><label>Dificultad Examen</label><select id="exam_difficulty"><option value="moderate">Moderado</option><option value="easy">Fácil</option><option value="hard">Difícil</option></select></div>
+
+        <button type="button" onclick="obtenerPrediccion()">Calcular Calificación</button>
+    </form>
+
+    <div id="result-box">
+        <span style="font-size: 14px; color: #7f8c8d;">Nota Predicha:</span>
+        <p class="score" id="score-val">--</p>
+        <p class="mae-info" id="mae-val"></p>
+    </div>
+</div>
+
+<script>
+    async function obtenerPrediccion() {
+        const box = document.getElementById('result-box');
+        const scoreTxt = document.getElementById('score-val');
+        const maeTxt = document.getElementById('mae-val');
+        
+        box.style.display = 'block';
+        scoreTxt.innerText = "...";
+
+        const payload = {
+            age: parseInt(document.getElementById('age').value),
+            gender: document.getElementById('gender').value,
+            course: document.getElementById('course').value,
+            study_hours: parseFloat(document.getElementById('study_hours').value),
+            class_attendance: parseFloat(document.getElementById('class_attendance').value),
+            internet_access: document.getElementById('internet_access').value,
+            sleep_hours: parseFloat(document.getElementById('sleep_hours').value),
+            sleep_quality: document.getElementById('sleep_quality').value,
+            study_method: document.getElementById('study_method').value,
+            facility_rating: document.getElementById('facility_rating').value,
+            exam_difficulty: document.getElementById('exam_difficulty').value
+        };
+
+        try {
+            const res = await fetch('http://127.0.0.1:5009/predict_score', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            
+            scoreTxt.innerText = data.exam_score;
+            maeTxt.innerText = `Error Absoluto Medio (MAE) del modelo: ±${data.mae}`;
+        } catch (e) {
+            scoreTxt.innerText = "Error";
+            maeTxt.innerText = "No se pudo conectar con el servidor.";
+        }
+    }
+</script>
+</body>
+</html>
